@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NuvoMedLog &mdash; Dispensary Management System</title>
+<style>
+  * { box-sizing: border-box; }
+  @keyframes flashIn { 0%{background:#d9f7e3; opacity:0;} 30%{opacity:1;} 100%{background:transparent;} }
+  @keyframes flashEdit { 0%{background:#dbeafe;} 100%{background:transparent;} }
+  @keyframes flashOut { 0%{opacity:1; transform:scaleY(1);} 100%{opacity:0; transform:scaleY(0);} }
+  @keyframes pulseLow { 0%{background:#fdecec;} 50%{background:#fff5f5;} 100%{background:#fdecec;} }
+  @keyframes fadeUp { 0%{opacity:0; transform:translateY(6px);} 100%{opacity:1; transform:translateY(0);} }
+  .row-anim-in { animation: flashIn 900ms ease-out; }
+  .row-anim-edit { animation: flashEdit 600ms ease-out; }
+  .row-anim-out { animation: flashOut 260ms ease-in forwards; transform-origin: top; }
+  .low-pulse { animation: pulseLow 1.8s ease-in-out infinite; }
+
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #fbe9d3;
+    color: #2b2118;
+    margin: 0;
+  }
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 24px 32px; animation: fadeUp 400ms ease-out; }
+
+  .header {
+    background: linear-gradient(90deg, #1f6b2f 0%, #6a8a2e 40%, #c8772b 70%, #cc3b25 100%);
+    padding: 18px 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; background: white; border-radius: 999px; padding: 8px 18px 8px 8px; }
+  .brand-icon {
+    width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, #1f6b2f, #cc3b25);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .brand-name { font-size: 19px; font-weight: 800; letter-spacing: -0.3px; }
+  .brand-name .nuvo { color: #cc3b25; }
+  .brand-name .medlog { color: #1f6b2f; }
+  .header-title { color: white; font-weight: 700; font-size: 17px; letter-spacing: 1px; text-align: center; flex: 1; }
+  .header-date { background: rgba(255,255,255,0.25); color: white; border-radius: 999px; padding: 8px 16px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .logout-link { color: white; font-size: 13px; font-weight: 600; text-decoration: none; opacity: 0.85; margin-left: 16px; white-space: nowrap; }
+  .logout-link:hover { opacity: 1; text-decoration: underline; }
+
+  .excel-backup-link {
+    color: white; font-size: 12px; font-weight: 700; text-decoration: none; opacity: 0.9;
+    margin-left: 14px; white-space: nowrap; background: rgba(255,255,255,0.18);
+    border-radius: 999px; padding: 8px 14px; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .excel-backup-link:hover { opacity: 1; background: rgba(255,255,255,0.28); }
+
+  .user-badge { position: relative; margin-left: 14px; }
+  .user-badge-btn {
+    display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.18);
+    border: none; border-radius: 999px; padding: 6px 14px 6px 6px; cursor: pointer;
+    color: white; font-size: 12px; font-weight: 700; white-space: nowrap;
+  }
+  .user-badge-btn:hover { background: rgba(255,255,255,0.28); }
+  .user-badge-icon {
+    width: 26px; height: 26px; border-radius: 50%; background: white; color: #1f6b2f;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .user-badge-role { text-transform: uppercase; letter-spacing: 0.4px; }
+  .user-badge-role.role-editor { color: #ffe9c2; }
+  .user-badge-role.role-viewer { color: #d9f0ff; }
+  .user-badge-dropdown {
+    position: absolute; top: calc(100% + 8px); right: 0; background: white; color: #2b2118;
+    border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.15); padding: 12px; min-width: 170px;
+    display: none; z-index: 20;
+  }
+  .user-badge-dropdown.open { display: block; }
+  .user-badge-dropdown .who-name { font-weight: 800; font-size: 14px; }
+  .user-badge-dropdown .who-role { font-size: 11px; color: #9a9184; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 10px; }
+  .user-badge-dropdown a.logout-link-inner {
+    display: block; text-align: center; background: #f6f2ea; color: #cc3b25; font-weight: 700;
+    font-size: 13px; text-decoration: none; border-radius: 8px; padding: 8px 0;
+  }
+  .user-badge-dropdown a.logout-link-inner:hover { background: #f1ece2; }
+
+  .banner {
+    background: linear-gradient(90deg, #cc3b25, #a8281a);
+    color: white; border-radius: 12px; padding: 14px 18px;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    margin-bottom: 20px; display: none; font-size: 13px;
+  }
+  .banner strong { font-size: 14px; display: block; margin-bottom: 2px; }
+  .banner-close { background: none; border: none; color: white; cursor: pointer; font-size: 16px; opacity: 0.8; }
+  .banner-close:hover { opacity: 1; }
+
+  .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+  .tab-btn {
+    padding: 10px 20px; border-radius: 999px; border: none; cursor: pointer;
+    font-size: 14px; font-weight: 700; background: white; color: #6b6359;
+    transition: transform 100ms ease;
+  }
+  .tab-btn:active { transform: scale(0.96); }
+  .tab-btn.active { background: linear-gradient(90deg, #cc3b25, #1f6b2f); color: white; }
+
+  .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+  .section-title { font-size: 24px; font-weight: 800; margin: 0; }
+  .section-title .red { color: #cc3b25; }
+  .section-title .green { color: #1f6b2f; }
+  .section-underline { width: 56px; height: 4px; background: #1f6b2f; border-radius: 2px; margin-top: 4px; }
+  .section-actions { display: flex; gap: 10px; }
+
+  button.pill-outline {
+    border: 1.5px solid #1f6b2f; color: #1f6b2f; background: white; border-radius: 999px;
+    padding: 9px 18px; font-size: 13px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; transition: transform 100ms ease, background-color 150ms ease;
+  }
+  button.pill-outline:hover { background: #f0f9ed; }
+  button.pill-outline:active { transform: scale(0.96); }
+
+  button.pill-solid {
+    border: none; color: white; background: linear-gradient(90deg, #cc3b25, #1f6b2f); border-radius: 999px;
+    padding: 9px 20px; font-size: 13px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; transition: transform 100ms ease, filter 150ms ease;
+  }
+  button.pill-solid:hover { filter: brightness(1.05); }
+  button.pill-solid:active { transform: scale(0.96); }
+
+  .card {
+    background: white; border-radius: 16px; padding: 18px 22px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    margin-bottom: 18px;
+  }
+  .form-grid { display: grid; gap: 10px; margin-bottom: 12px; }
+  .form-grid.entry { grid-template-columns: 0.9fr 1.2fr 1.3fr 0.7fr 1fr 1fr; }
+  .form-grid.stock { grid-template-columns: 1.4fr 1fr 0.8fr 0.8fr 0.8fr; }
+  input, select {
+    height: 38px; border: 1px solid #e4ddd1; border-radius: 8px;
+    padding: 0 12px; font-size: 13px; width: 100%; background: #fffdfb; color: #2b2118;
+  }
+  input:focus, select:focus { outline: 2px solid #1f6b2f; outline-offset: -1px; }
+  .row-end { display: flex; justify-content: flex-end; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  .stat-card { background: white; border-radius: 14px; padding: 16px 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .stat-label { font-size: 11px; font-weight: 700; color: #9a9184; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .stat-value { font-size: 28px; font-weight: 800; margin-bottom: 8px; }
+  .stat-bar { height: 4px; border-radius: 2px; background: #f1ece2; overflow: hidden; }
+  .stat-bar-fill { height: 100%; border-radius: 2px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: #9a9184; font-weight: 700; font-size: 11px; letter-spacing: 0.4px; padding: 10px 8px; border-bottom: 1px solid #f1ece2; text-transform: uppercase; }
+  td { padding: 10px 8px; border-bottom: 1px solid #f6f2ea; }
+  td.num { text-align: right; }
+  tr { transition: background-color 150ms ease; }
+  tr:hover td { background: #fdfaf5; }
+  .editable { cursor: text; border-radius: 4px; padding: 2px 5px; transition: background-color 120ms ease; }
+  .editable:hover { background: #f1ece2; }
+  .editable:hover::after { content: " \\270E"; font-size: 10px; color: #c2b8a8; }
+  .empty-msg { text-align: center; color: #b3a996; font-size: 13px; padding: 18px 0; }
+  .tip { font-size: 11px; color: #b3a996; margin: 6px 2px 0; }
+
+  .badge { display: inline-block; background: #fbe7c8; color: #a8631a; font-weight: 700; font-size: 12px; padding: 3px 10px; border-radius: 999px; }
+  .badge-qty { display: inline-block; background: #ddf2dd; color: #1f6b2f; font-weight: 700; font-size: 12px; padding: 2px 10px; border-radius: 999px; }
+  .badge-category { display: inline-block; background: #fbe7c8; color: #a8631a; font-weight: 700; font-size: 11px; padding: 3px 10px; border-radius: 999px; }
+  .name-strong { font-weight: 700; }
+
+  .status-ok-text { color: #1f6b2f; font-weight: 700; }
+  .status-low-text { color: #cc3b25; font-weight: 700; display: flex; align-items: center; gap: 4px; }
+  .qty-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .qty-bar { width: 70px; height: 6px; border-radius: 3px; background: #f1ece2; overflow: hidden; }
+  .qty-bar-fill { height: 100%; border-radius: 3px; }
+  .qty-num { font-weight: 800; font-size: 14px; }
+
+  .search-box { margin-bottom: 14px; }
+
+  button.icon-del {
+    border: 1px solid #f1ece2; background: white; border-radius: 6px;
+    padding: 5px 9px; cursor: pointer; font-size: 12px; color: #b3a996;
+    transition: transform 100ms ease, background-color 150ms ease, color 150ms ease;
+  }
+  button.icon-del:hover { background: #fdecec; color: #cc3b25; border-color: #f6c4c4; }
+  button.icon-del:active { transform: scale(0.92); }
+
+  .panel { display: none; flex-direction: column; }
+  .panel.active { display: flex; }
+
+  .status-row { display:flex; align-items:center; justify-content:flex-end; gap:6px; font-size:12px; color:#9a9184; margin: -8px 0 14px; }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .status-ok { background: #1f6b2f; }
+  .status-bad { background: #cc3b25; }
+
+  /* Export Modal */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+    z-index: 1000; align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: white; border-radius: 20px; padding: 28px 28px 24px;
+    width: 100%; max-width: 420px; box-shadow: 0 20px 60px rgba(0,0,0,0.22);
+    animation: fadeUp 220ms ease-out;
+  }
+  .modal-title { font-size: 17px; font-weight: 800; margin: 0 0 4px; }
+  .modal-sub { font-size: 12px; color: #9a9184; margin: 0 0 20px; }
+  .export-range-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+  .range-btn {
+    border: 2px solid #e4ddd1; background: #fffdfb; border-radius: 12px;
+    padding: 12px 10px; font-size: 13px; font-weight: 700; cursor: pointer; color: #2b2118;
+    transition: all 150ms ease; text-align: center;
+  }
+  .range-btn:hover { border-color: #1f6b2f; background: #f0f9ed; }
+  .range-btn.selected { border-color: #1f6b2f; background: linear-gradient(135deg,#edf7ed,#f0f9ed); color: #1f6b2f; }
+  .custom-dates { display: none; gap: 10px; margin-bottom: 18px; }
+  .custom-dates.visible { display: flex; }
+  .custom-dates label { font-size: 11px; font-weight: 700; color: #6b6359; display: block; margin-bottom: 4px; }
+  .custom-dates input { height: 36px; border: 1px solid #e4ddd1; border-radius: 8px; padding: 0 10px; font-size: 13px; width: 100%; background: #fffdfb; }
+  .modal-footer { display: flex; gap: 10px; justify-content: flex-end; }
+  .modal-cancel { border: 1.5px solid #e4ddd1; background: white; border-radius: 999px; padding: 9px 20px; font-size: 13px; font-weight: 700; cursor: pointer; color: #6b6359; }
+  .modal-cancel:hover { background: #faf7f2; }
+  .modal-confirm { border: none; color: white; background: linear-gradient(90deg,#cc3b25,#1f6b2f); border-radius: 999px; padding: 9px 22px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .modal-confirm:hover { filter: brightness(1.07); }
+  .export-type-label { font-size: 11px; font-weight: 700; color: #6b6359; margin-bottom: 8px; display: block; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="brand">
+    <div class="brand-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="3" y="13" width="8" height="8" rx="2" transform="rotate(-45 7 17)" fill="white"/>
+        <rect x="13" y="3" width="8" height="8" rx="2" transform="rotate(-45 17 7)" fill="white" opacity="0.85"/>
+      </svg>
+    </div>
+    <span class="brand-name"><span class="nuvo">Nuvo</span><span class="medlog">MedLog</span></span>
+  </div>
+  <div class="header-title">DISPENSARY MANAGEMENT SYSTEM</div>
+  <div class="header-date" id="header-date"></div>
+  <a href="/api/export/excel" class="excel-backup-link" id="excel-backup-link">&#8595; Excel Backup</a>
+  <div class="user-badge" id="user-badge">
+    <button class="user-badge-btn" id="user-badge-btn" type="button">
+      <span class="user-badge-icon">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
+      </span>
+      <span class="user-badge-role" id="user-badge-role">&hellip;</span>
+    </button>
+    <div class="user-badge-dropdown" id="user-badge-dropdown">
+      <div class="who-name" id="who-name">&mdash;</div>
+      <div class="who-role" id="who-role">&mdash;</div>
+      <a href="/logout" class="logout-link-inner">Logout</a>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="status-row"><span class="status-dot status-ok" id="status-dot"></span><span id="status-text">Connected</span></div>
+
+  <div id="low-stock-banner" class="banner">
+    <div>
+      <strong><span style="margin-right:6px;">&#9888;</span>Low Stock Alert</strong>
+      <span id="low-stock-text"></span>
+    </div>
+    <button class="banner-close" id="banner-close">&times;</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-issue">&#128203; Issue Log</button>
+    <button class="tab-btn" id="tab-stock">&#128230; Stock List</button>
+  </div>
+
+  <div class="panel active" id="panel-issue">
+    <div class="section-head">
+      <div>
+        <h2 class="section-title"><span class="red">Issue</span> <span class="green">Log</span></h2>
+        <div class="section-underline"></div>
+      </div>
+      <div class="section-actions">
+        <button class="pill-outline" id="export-btn">&#8595; Export CSV</button>
+        <button class="pill-solid" id="add-entry-btn">+ Add Entry</button>
+      </div>
+    </div>
+
+    <div class="card" id="entry-form-card">
+      <div class="form-grid entry">
+        <input type="text" id="f-empid" placeholder="EMP ID" />
+        <input type="text" id="f-employee" placeholder="Employee name" list="employee-list" />
+        <datalist id="employee-list"></datalist>
+        <select id="f-med"></select>
+        <input type="number" id="f-qty" placeholder="Qty" min="1" />
+        <input type="date" id="f-date" />
+        <input type="text" id="f-issuedby" placeholder="Issued by" />
+      </div>
+    </div>
+
+    <input type="text" id="search-box" class="search-box" placeholder="Search by employee, EMP ID, or medicine..." />
+
+    <div class="card" style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th><th>Emp ID</th><th>Employee</th><th>Medicine</th><th style="text-align:right;">Qty</th><th>Issued By</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="log-tbody"></tbody>
+      </table>
+      <p class="empty-msg" id="empty-log-msg" style="display:none;">No entries yet. Add one above.</p>
+    </div>
+    <p class="tip">Tip: click any cell to edit it directly. Changes save straight to the Excel file.</p>
+  </div>
+
+  <div class="panel" id="panel-stock">
+    <div class="section-head">
+      <div>
+        <h2 class="section-title"><span class="red">Medicine</span> <span class="green">Stock</span></h2>
+        <div class="section-underline"></div>
+      </div>
+      <div class="section-actions">
+        <button class="pill-outline" id="export-stock-btn">&#8595; Export CSV</button>
+        <button class="pill-solid" id="add-stock-btn">+ Add Medicine</button>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">TOTAL MEDICINES</div>
+        <div class="stat-value" id="stat-total" style="color:#1f6b2f;">0</div>
+        <div class="stat-bar"><div class="stat-bar-fill" style="background:#1f6b2f; width:100%;"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">LOW STOCK ITEMS</div>
+        <div class="stat-value" id="stat-low" style="color:#cc3b25;">0</div>
+        <div class="stat-bar"><div class="stat-bar-fill" id="stat-low-bar" style="background:#cc3b25;"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">TOTAL UNITS</div>
+        <div class="stat-value" id="stat-units" style="color:#c8772b;">0</div>
+        <div class="stat-bar"><div class="stat-bar-fill" style="background:#c8772b; width:100%;"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">CATEGORIES</div>
+        <div class="stat-value" id="stat-categories" style="color:#2563eb;">0</div>
+        <div class="stat-bar"><div class="stat-bar-fill" style="background:#2563eb; width:100%;"></div></div>
+      </div>
+    </div>
+
+    <div class="card" id="stock-form-card">
+      <div class="form-grid stock">
+        <input type="text" id="s-name" placeholder="Medicine name" />
+        <input type="text" id="s-category" placeholder="Category" />
+        <input type="number" id="s-qty" placeholder="Current stock" min="0" />
+        <input type="number" id="s-threshold" placeholder="Min required" min="0" />
+        <input type="text" id="s-unit" placeholder="Unit (e.g. Tablets)" />
+      </div>
+    </div>
+
+    <div class="card" style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Medicine</th><th>Category</th><th>Current Stock</th><th>Min Required</th><th>Unit</th><th>Status</th><th>Last Updated</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="stock-tbody"></tbody>
+      </table>
+      <p class="empty-msg" id="empty-stock-msg" style="display:none;">No medicines added yet.</p>
+    </div>
+    <p class="tip">Tip: click stock qty, threshold, category or unit to edit directly.</p>
+  </div>
+</div>
+
+<!-- Issue Log Export Modal -->
+<div class="modal-overlay" id="export-modal">
+  <div class="modal-box">
+    <p class="modal-title">&#8595; Export Issue Log</p>
+    <p class="modal-sub">Select a date range to filter entries</p>
+
+    <span class="export-type-label">DATE RANGE</span>
+    <div class="export-range-btns">
+      <button class="range-btn" data-range="today">&#128197; Today</button>
+      <button class="range-btn" data-range="week">&#128198; This Week</button>
+      <button class="range-btn" data-range="month">&#128337; This Month</button>
+      <button class="range-btn" data-range="custom">&#9999;&#65039; Custom Range</button>
+    </div>
+
+    <div class="custom-dates" id="custom-dates-row">
+      <div style="flex:1">
+        <label>From</label>
+        <input type="date" id="export-from" />
+      </div>
+      <div style="flex:1">
+        <label>To</label>
+        <input type="date" id="export-to" />
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="modal-cancel" id="export-modal-cancel">Cancel</button>
+      <button class="modal-confirm" id="export-modal-confirm">&#8595; Download CSV</button>
+    </div>
+  </div>
+</div>
+
+<!-- Stock Export Modal -->
+<div class="modal-overlay" id="export-stock-modal">
+  <div class="modal-box">
+    <p class="modal-title">&#8595; Export Stock</p>
+    <p class="modal-sub">Choose what to export — always includes all medicines</p>
+
+    <span class="export-type-label">EXPORT AS OF</span>
+    <div class="export-range-btns" style="grid-template-columns:1fr 1fr;">
+      <button class="range-btn" id="stock-range-today" data-stock-range="today">&#128197; Today</button>
+      <button class="range-btn" id="stock-range-specific" data-stock-range="specific">&#128467;&#65039; Specific Date</button>
+    </div>
+
+    <div class="custom-dates" id="stock-specific-date-row">
+      <div style="flex:1">
+        <label>Select Date</label>
+        <input type="date" id="stock-export-date" />
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="modal-cancel" id="export-stock-modal-cancel">Cancel</button>
+      <button class="modal-confirm" id="export-stock-modal-confirm">&#8595; Download CSV</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = "/api";
+let entries = [];
+let stock = [];
+let currentRole = "viewer";
+let justAddedEntryId = null;
+let justAddedStockId = null;
+let flashEditId = null;
+let flashEditType = null;
+
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function escapeHtml(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmtHeaderDate(){
+  const d = new Date();
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+document.getElementById("header-date").textContent = fmtHeaderDate();
+
+async function api(path, method, body){
+  try {
+    const res = await fetch(API + path, {
+      method: method || "GET",
+      headers: body ? {"Content-Type":"application/json"} : undefined,
+      body: body ? JSON.stringify(body) : undefined
+    });
+    setStatus(true);
+    if (!res.ok){
+      const err = await res.json().catch(() => ({error:"Request failed"}));
+      throw new Error(err.error || "Request failed");
+    }
+    return res.status === 204 ? null : await res.json();
+  } catch(e){
+    setStatus(false);
+    throw e;
+  }
+}
+
+function setStatus(ok){
+  document.getElementById("status-dot").className = "status-dot " + (ok ? "status-ok" : "status-bad");
+  document.getElementById("status-text").textContent = ok ? "Connected" : "Cannot reach server";
+}
+
+async function loadAll(){
+  const data = await api("/data");
+  entries = data.entries;
+  stock = data.stock;
+  renderAll();
+}
+
+async function loadRole(){
+  let username = "viewer";
+  try {
+    const res = await api("/whoami");
+    currentRole = res.role;
+    username = res.username || currentRole;
+  } catch(e){
+    currentRole = "viewer";
+  }
+  applyRolePermissions();
+  updateUserBadge(currentRole, username);
+}
+
+function updateUserBadge(role, username){
+  const isEditor = role === "editor";
+  const label = isEditor ? "Admin" : "Viewer";
+  const roleEl = document.getElementById("user-badge-role");
+  roleEl.textContent = label;
+  roleEl.className = "user-badge-role " + (isEditor ? "role-editor" : "role-viewer");
+  document.getElementById("who-name").textContent = username;
+  document.getElementById("who-role").textContent = isEditor ? "Editor (full access)" : "Viewer (read-only)";
+}
+
+document.getElementById("user-badge-btn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  document.getElementById("user-badge-dropdown").classList.toggle("open");
+});
+document.addEventListener("click", () => {
+  document.getElementById("user-badge-dropdown").classList.remove("open");
+});
+
+function applyRolePermissions(){
+  const isEditor = currentRole === "editor";
+  const display = isEditor ? "" : "none";
+  document.getElementById("entry-form-card").style.display = display;
+  document.getElementById("stock-form-card").style.display = display;
+  document.getElementById("add-entry-btn").style.display = display;
+  document.getElementById("add-stock-btn").style.display = display;
+}
+
+function renderAll(){
+  renderMedSelect();
+  renderEmployeeList();
+  renderLog();
+  renderStock();
+  renderStats();
+  checkLowStock();
+}
+
+function renderMedSelect(){
+  const sel = document.getElementById("f-med");
+  const current = sel.value;
+  sel.innerHTML = '<option value="">Select medicine</option>' +
+    stock.map(m => `<option value="${escapeHtml(m.Medicine)}">${escapeHtml(m.Medicine)} (${m.Qty} left)</option>`).join("");
+  if (current) sel.value = current;
+}
+
+function renderEmployeeList(){
+  const names = Array.from(new Set(entries.map(e => e.Employee).filter(Boolean))).sort();
+  document.getElementById("employee-list").innerHTML = names.map(n => `<option value="${escapeHtml(n)}">`).join("");
+}
+
+function checkLowStock(){
+  const low = stock.filter(m => typeof m.Qty === "number" && m.Qty <= m.Threshold);
+  const banner = document.getElementById("low-stock-banner");
+  if (!low.length){ banner.style.display = "none"; return; }
+  banner.style.display = "flex";
+  document.getElementById("low-stock-text").textContent =
+    low.map(m => m.Medicine).join(", ") + " \u2014 below minimum threshold";
+}
+document.getElementById("banner-close").addEventListener("click", () => {
+  document.getElementById("low-stock-banner").style.display = "none";
+});
+
+function renderStats(){
+  const total = stock.length;
+  const low = stock.filter(m => typeof m.Qty === "number" && m.Qty <= m.Threshold).length;
+  const units = stock.reduce((sum, m) => sum + (typeof m.Qty === "number" ? m.Qty : 0), 0);
+  const categories = new Set(stock.map(m => m.Category).filter(Boolean)).size;
+
+  document.getElementById("stat-total").textContent = total;
+  document.getElementById("stat-low").textContent = low;
+  document.getElementById("stat-units").textContent = units;
+  document.getElementById("stat-categories").textContent = categories;
+  document.getElementById("stat-low-bar").style.width = total ? `${Math.min(100, (low/total)*100)}%` : "0%";
+}
+
+function editableCell(value, onCommit, type){
+  const span = document.createElement("span");
+  if (currentRole !== "editor"){
+    span.textContent = value ?? "";
+    return span;
+  }
+  span.className = "editable";
+  span.textContent = value ?? "";
+  span.tabIndex = 0;
+  function startEdit(){
+    const input = document.createElement("input");
+    input.type = type || "text";
+    input.value = value ?? "";
+    input.style.height = "28px";
+    span.replaceWith(input);
+    input.focus();
+    input.select();
+    function commit(){
+      const newVal = input.value.trim();
+      input.replaceWith(span);
+      if (newVal !== "" && newVal !== String(value ?? "")){
+        onCommit(type === "number" ? Number(newVal) : newVal);
+      }
+    }
+    input.addEventListener("keydown", ev => {
+      if (ev.key === "Enter") commit();
+      else if (ev.key === "Escape") input.replaceWith(span);
+    });
+    input.addEventListener("blur", commit);
+  }
+  span.addEventListener("click", startEdit);
+  span.addEventListener("keydown", ev => { if (ev.key === "Enter") startEdit(); });
+  return span;
+}
+
+function renderLog(){
+  const q = document.getElementById("search-box").value.trim().toLowerCase();
+  const tbody = document.getElementById("log-tbody");
+  const sorted = [...entries].sort((a,b) => (b.Date||"").localeCompare(a.Date||"") || (b.ID - a.ID));
+  const filtered = q ? sorted.filter(e =>
+    (e.Employee||"").toLowerCase().includes(q) ||
+    (e.EmpID||"").toLowerCase().includes(q) ||
+    (e.Medicine||"").toLowerCase().includes(q)
+  ) : sorted;
+  document.getElementById("empty-log-msg").style.display = filtered.length ? "none" : "block";
+  tbody.innerHTML = "";
+
+  filtered.forEach(e => {
+    const tr = document.createElement("tr");
+    if (e.ID === justAddedEntryId){ tr.classList.add("row-anim-in"); justAddedEntryId = null; }
+    if (e.ID === flashEditId && flashEditType === "entry"){ tr.classList.add("row-anim-edit"); flashEditId = null; flashEditType = null; }
+
+    const tdDate = document.createElement("td");
+    tdDate.appendChild(editableCell(e.Date, async v => { await api(`/entries/${e.ID}`, "PUT", {date: v}); flashEditId = e.ID; flashEditType = "entry"; await loadAll(); }, "date"));
+
+    const tdEmpId = document.createElement("td");
+    const empBadge = document.createElement("span"); empBadge.className = "badge";
+    empBadge.appendChild(editableCell(e.EmpID, async v => { await api(`/entries/${e.ID}`, "PUT", {empId: v}); flashEditId = e.ID; flashEditType = "entry"; await loadAll(); }));
+    tdEmpId.appendChild(empBadge);
+
+    const tdEmployee = document.createElement("td");
+    const empSpan = document.createElement("span"); empSpan.className = "name-strong";
+    empSpan.appendChild(editableCell(e.Employee, async v => { await api(`/entries/${e.ID}`, "PUT", {employee: v}); flashEditId = e.ID; flashEditType = "entry"; await loadAll(); }));
+    tdEmployee.appendChild(empSpan);
+
+    const tdMed = document.createElement("td");
+    tdMed.textContent = e.Medicine || "";
+
+    const tdQty = document.createElement("td"); tdQty.className = "num";
+    const qtyBadge = document.createElement("span"); qtyBadge.className = "badge-qty";
+    qtyBadge.appendChild(editableCell(e.Qty, async v => { await api(`/entries/${e.ID}`, "PUT", {qty: v}); flashEditId = e.ID; flashEditType = "entry"; await loadAll(); }, "number"));
+    tdQty.appendChild(qtyBadge);
+
+    const tdIssuedBy = document.createElement("td");
+    tdIssuedBy.appendChild(editableCell(e.IssuedBy, async v => { await api(`/entries/${e.ID}`, "PUT", {issuedBy: v}); flashEditId = e.ID; flashEditType = "entry"; await loadAll(); }));
+
+    const tdDel = document.createElement("td"); tdDel.className = "num";
+    if (currentRole === "editor"){
+      const delBtn = document.createElement("button");
+      delBtn.className = "icon-del"; delBtn.textContent = "Delete";
+      delBtn.addEventListener("click", async () => {
+        if (!confirm(`Delete this entry for ${e.Employee}?`)) return;
+        tr.classList.add("row-anim-out");
+        setTimeout(async () => {
+          await api(`/entries/${e.ID}`, "DELETE");
+          await loadAll();
+        }, 250);
+      });
+      tdDel.appendChild(delBtn);
+    }
+
+    tr.append(tdDate, tdEmpId, tdEmployee, tdMed, tdQty, tdIssuedBy, tdDel);
+    tbody.appendChild(tr);
+  });
+}
+
+function renderStock(){
+  const tbody = document.getElementById("stock-tbody");
+  const sorted = [...stock].sort((a,b) => (a.Medicine||"").localeCompare(b.Medicine||""));
+  document.getElementById("empty-stock-msg").style.display = sorted.length ? "none" : "block";
+  tbody.innerHTML = "";
+
+  sorted.forEach(m => {
+    const low = typeof m.Qty === "number" && m.Qty <= m.Threshold;
+    const tr = document.createElement("tr");
+    if (low) tr.classList.add("low-pulse");
+    if (m.ID === justAddedStockId){ tr.classList.add("row-anim-in"); justAddedStockId = null; }
+    if (m.ID === flashEditId && flashEditType === "stock"){ tr.classList.add("row-anim-edit"); flashEditId = null; flashEditType = null; }
+
+    const tdId = document.createElement("td"); tdId.style.color = "#b3a996";
+    tdId.textContent = "S" + String(m.ID).padStart(3, "0");
+
+    const tdName = document.createElement("td");
+    const nameSpan = document.createElement("span"); nameSpan.className = "name-strong";
+    nameSpan.appendChild(editableCell(m.Medicine, async v => { await api(`/stock/${m.ID}`, "PUT", {name: v}); flashEditId = m.ID; flashEditType = "stock"; await loadAll(); }));
+    tdName.appendChild(nameSpan);
+
+    const tdCategory = document.createElement("td");
+    const catBadge = document.createElement("span"); catBadge.className = "badge-category";
+    catBadge.appendChild(editableCell(m.Category, async v => { await api(`/stock/${m.ID}`, "PUT", {category: v}); flashEditId = m.ID; flashEditType = "stock"; await loadAll(); }));
+    tdCategory.appendChild(catBadge);
+
+    const maxQty = Math.max(m.Qty || 0, m.Threshold || 1, 1) * 1.4;
+    const tdQty = document.createElement("td");
+    const qtyWrap = document.createElement("div"); qtyWrap.className = "qty-bar-wrap";
+    const qtyNum = document.createElement("span");
+    qtyNum.className = "qty-num";
+    qtyNum.style.color = low ? "#cc3b25" : "#1f6b2f";
+    qtyNum.appendChild(editableCell(m.Qty, async v => { await api(`/stock/${m.ID}`, "PUT", {qty: v}); flashEditId = m.ID; flashEditType = "stock"; await loadAll(); }, "number"));
+    const bar = document.createElement("div"); bar.className = "qty-bar";
+    const fill = document.createElement("div"); fill.className = "qty-bar-fill";
+    fill.style.width = `${Math.min(100, ((m.Qty||0)/maxQty)*100)}%`;
+    fill.style.background = low ? "#cc3b25" : "#1f6b2f";
+    bar.appendChild(fill);
+    qtyWrap.append(qtyNum, bar);
+    tdQty.appendChild(qtyWrap);
+
+    const tdThreshold = document.createElement("td");
+    tdThreshold.appendChild(editableCell(m.Threshold, async v => { await api(`/stock/${m.ID}`, "PUT", {threshold: v}); flashEditId = m.ID; flashEditType = "stock"; await loadAll(); }, "number"));
+
+    const tdUnit = document.createElement("td");
+    tdUnit.appendChild(editableCell(m.Unit, async v => { await api(`/stock/${m.ID}`, "PUT", {unit: v}); flashEditId = m.ID; flashEditType = "stock"; await loadAll(); }));
+
+    const tdStatus = document.createElement("td");
+    if (low){
+      tdStatus.innerHTML = '<span class="status-low-text">&#9888; Low</span>';
+    } else {
+      tdStatus.innerHTML = '<span class="status-ok-text">OK</span>';
+    }
+
+    const tdUpdated = document.createElement("td"); tdUpdated.style.color = "#9a9184";
+    tdUpdated.textContent = m.LastUpdated || "";
+
+    const tdDel = document.createElement("td"); tdDel.className = "num";
+    if (currentRole === "editor"){
+      const delBtn = document.createElement("button");
+      delBtn.className = "icon-del"; delBtn.textContent = "Delete";
+      delBtn.addEventListener("click", async () => {
+        if (!confirm(`Remove ${m.Medicine} from the stock list?`)) return;
+        tr.classList.add("row-anim-out");
+        setTimeout(async () => {
+          await api(`/stock/${m.ID}`, "DELETE");
+          await loadAll();
+        }, 250);
+      });
+      tdDel.appendChild(delBtn);
+    }
+
+    tr.append(tdId, tdName, tdCategory, tdQty, tdThreshold, tdUnit, tdStatus, tdUpdated, tdDel);
+    tbody.appendChild(tr);
+  });
+}
+
+document.getElementById("f-date").value = todayStr();
+
+document.getElementById("tab-issue").addEventListener("click", () => {
+  document.getElementById("panel-issue").classList.add("active");
+  document.getElementById("panel-stock").classList.remove("active");
+  document.getElementById("tab-issue").classList.add("active");
+  document.getElementById("tab-stock").classList.remove("active");
+});
+document.getElementById("tab-stock").addEventListener("click", () => {
+  document.getElementById("panel-stock").classList.add("active");
+  document.getElementById("panel-issue").classList.remove("active");
+  document.getElementById("tab-stock").classList.add("active");
+  document.getElementById("tab-issue").classList.remove("active");
+});
+
+document.getElementById("add-entry-btn").addEventListener("click", async () => {
+  const empId = document.getElementById("f-empid").value.trim();
+  const employee = document.getElementById("f-employee").value.trim();
+  const med = document.getElementById("f-med").value;
+  const qty = parseInt(document.getElementById("f-qty").value, 10);
+  const date = document.getElementById("f-date").value || todayStr();
+  const issuedBy = document.getElementById("f-issuedby").value.trim();
+
+  if (!employee || !med || !qty || qty <= 0){ alert("Please fill in employee name, medicine, and a valid quantity."); return; }
+
+  const medRecord = stock.find(m => m.Medicine === med);
+  if (medRecord && typeof medRecord.Qty === "number" && medRecord.Qty < qty){
+    if (!confirm(`Only ${medRecord.Qty} units of ${med} in stock. Issue anyway?`)) return;
+  }
+
+  try {
+    const result = await api("/entries", "POST", {empId, employee, med, qty, date, issuedBy});
+    const newEntry = result.entries.find(en => en.Employee === employee && en.Medicine === med && en.Qty === qty && en.Date === date);
+    justAddedEntryId = newEntry ? newEntry.ID : null;
+    await loadAll();
+    document.getElementById("f-empid").value = "";
+    document.getElementById("f-employee").value = "";
+    document.getElementById("f-qty").value = "";
+    document.getElementById("f-issuedby").value = "";
+    document.getElementById("f-empid").focus();
+  } catch(e){ alert(e.message); }
+});
+
+document.getElementById("add-stock-btn").addEventListener("click", async () => {
+  const name = document.getElementById("s-name").value.trim();
+  const category = document.getElementById("s-category").value.trim();
+  const qty = parseInt(document.getElementById("s-qty").value, 10);
+  const threshold = parseInt(document.getElementById("s-threshold").value, 10);
+  const unit = document.getElementById("s-unit").value.trim();
+  if (!name || isNaN(qty) || qty < 0){ alert("Please enter a medicine name and a valid starting quantity."); return; }
+
+  try {
+    const result = await api("/stock", "POST", {name, category, qty, threshold: isNaN(threshold) ? 5 : threshold, unit});
+    const newStock = result.stock.find(s => s.Medicine === name);
+    justAddedStockId = newStock ? newStock.ID : null;
+    await loadAll();
+    document.getElementById("s-name").value = "";
+    document.getElementById("s-category").value = "";
+    document.getElementById("s-qty").value = "";
+    document.getElementById("s-threshold").value = "";
+    document.getElementById("s-unit").value = "";
+  } catch(e){ alert(e.message); }
+});
+
+document.getElementById("search-box").addEventListener("input", renderLog);
+
+// ── Issue Log Export Modal ────────────────────────────────────
+let selectedRange = null;
+
+function getDateRange(range){
+  const today = new Date();
+  const pad = n => String(n).padStart(2,"0");
+  const fmt = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const todayFmt = fmt(today);
+  if (range === "today") return { from: todayFmt, to: todayFmt };
+  if (range === "week"){
+    const day = today.getDay();
+    const mon = new Date(today); mon.setDate(today.getDate() - ((day+6)%7));
+    const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+    return { from: fmt(mon), to: fmt(sun) };
+  }
+  if (range === "month"){
+    const from = `${today.getFullYear()}-${pad(today.getMonth()+1)}-01`;
+    const lastDay = new Date(today.getFullYear(), today.getMonth()+1, 0).getDate();
+    return { from, to: `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(lastDay)}` };
+  }
+  if (range === "custom"){
+    const from = document.getElementById("export-from").value;
+    const to = document.getElementById("export-to").value;
+    return from && to ? { from, to } : null;
+  }
+  return null;
+}
+
+document.querySelectorAll(".range-btn[data-range]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".range-btn[data-range]").forEach(b => b.classList.remove("selected"));
+    btn.classList.add("selected");
+    selectedRange = btn.dataset.range;
+    const customRow = document.getElementById("custom-dates-row");
+    if (selectedRange === "custom"){
+      customRow.classList.add("visible");
+      if (!document.getElementById("export-from").value) document.getElementById("export-from").value = todayStr().slice(0,8)+"01";
+      if (!document.getElementById("export-to").value) document.getElementById("export-to").value = todayStr();
+    } else {
+      customRow.classList.remove("visible");
+    }
+  });
+});
+
+document.getElementById("export-modal-cancel").addEventListener("click", () => {
+  document.getElementById("export-modal").classList.remove("open");
+});
+document.getElementById("export-modal").addEventListener("click", e => {
+  if (e.target === document.getElementById("export-modal"))
+    document.getElementById("export-modal").classList.remove("open");
+});
+
+function downloadCSV(rows, filename){
+  const csv = rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob = new Blob([csv], {type: "text/csv"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById("export-modal-confirm").addEventListener("click", () => {
+  if (!selectedRange){ alert("Please select a date range."); return; }
+  const range = getDateRange(selectedRange);
+  if (!range){ alert("Please fill in both From and To dates."); return; }
+  const inRange = d => d && d >= range.from && d <= range.to;
+  const label = selectedRange === "today" ? "today"
+    : selectedRange === "week" ? "this-week"
+    : selectedRange === "month" ? "this-month"
+    : `${range.from}_to_${range.to}`;
+  const filtered = [...entries].filter(e => inRange(e.Date))
+    .sort((a,b) => (a.Date||"").localeCompare(b.Date||"") || (a.ID - b.ID));
+  if (!filtered.length){ alert(`No entries found for ${range.from} → ${range.to}.`); return; }
+  const rows = [["Date","EMP ID","Employee","Medicine","Qty","Issued By"]];
+  filtered.forEach(e => rows.push([e.Date, e.EmpID, e.Employee, e.Medicine, e.Qty, e.IssuedBy]));
+  downloadCSV(rows, `issue-log-${label}.csv`);
+  document.getElementById("export-modal").classList.remove("open");
+});
+
+document.getElementById("export-btn").addEventListener("click", () => {
+  selectedRange = null;
+  document.querySelectorAll(".range-btn[data-range]").forEach(b => b.classList.remove("selected"));
+  document.getElementById("custom-dates-row").classList.remove("visible");
+  document.getElementById("export-from").value = "";
+  document.getElementById("export-to").value = "";
+  document.getElementById("export-modal").classList.add("open");
+});
+
+// ── Stock Export Modal ────────────────────────────────────────
+let stockExportRange = null;
+
+document.querySelectorAll(".range-btn[data-stock-range]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".range-btn[data-stock-range]").forEach(b => b.classList.remove("selected"));
+    btn.classList.add("selected");
+    stockExportRange = btn.dataset.stockRange;
+    const specificRow = document.getElementById("stock-specific-date-row");
+    if (stockExportRange === "specific"){
+      specificRow.classList.add("visible");
+      if (!document.getElementById("stock-export-date").value)
+        document.getElementById("stock-export-date").value = todayStr();
+    } else {
+      specificRow.classList.remove("visible");
+    }
+  });
+});
+
+document.getElementById("export-stock-modal-cancel").addEventListener("click", () => {
+  document.getElementById("export-stock-modal").classList.remove("open");
+});
+document.getElementById("export-stock-modal").addEventListener("click", e => {
+  if (e.target === document.getElementById("export-stock-modal"))
+    document.getElementById("export-stock-modal").classList.remove("open");
+});
+
+document.getElementById("export-stock-modal-confirm").addEventListener("click", () => {
+  if (!stockExportRange){ alert("Please select an option."); return; }
+  let label, asOfDate;
+  if (stockExportRange === "today"){
+    asOfDate = todayStr();
+    label = "today";
+  } else {
+    asOfDate = document.getElementById("stock-export-date").value;
+    if (!asOfDate){ alert("Please select a date."); return; }
+    label = asOfDate;
+  }
+  const sorted = [...stock].sort((a,b) => (a.Medicine||"").localeCompare(b.Medicine||""));
+  if (!sorted.length){ alert("No stock data to export."); return; }
+  const rows = [["ID","Medicine","Category","Current Stock","Min Required","Unit","Status","Last Updated","Export Date"]];
+  sorted.forEach(m => {
+    const low = typeof m.Qty === "number" && m.Qty <= m.Threshold;
+    rows.push(["S"+String(m.ID).padStart(3,"0"), m.Medicine, m.Category, m.Qty, m.Threshold, m.Unit, low?"Low":"OK", m.LastUpdated, asOfDate]);
+  });
+  downloadCSV(rows, `stock-${label}.csv`);
+  document.getElementById("export-stock-modal").classList.remove("open");
+});
+
+document.getElementById("export-stock-btn").addEventListener("click", () => {
+  stockExportRange = null;
+  document.querySelectorAll(".range-btn[data-stock-range]").forEach(b => b.classList.remove("selected"));
+  document.getElementById("stock-specific-date-row").classList.remove("visible");
+  document.getElementById("stock-export-date").value = "";
+  document.getElementById("export-stock-modal").classList.add("open");
+});
+
+loadRole();
+loadAll();
+</script>
+</body>
+</html>

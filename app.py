@@ -6,26 +6,25 @@ import os
 import sqlite3
 import threading
 import io
+from dotenv import load_dotenv
+
+# Load local configuration from .env (never commit that file).
+load_dotenv()
 
 app = Flask(__name__)
 
-# ============================================================
-# LOGIN CREDENTIALS — change these anytime you want to update
-# usernames/passwords. No other code needs to change.
-#
-# Two accounts:
-#   - the "editor" account can add/edit/delete and export
-#   - the "viewer" account can only view data and export (read-only)
-# ============================================================
-EDITOR_USERNAME = "admin"
-EDITOR_PASSWORD = "dispensary123"
+# Credentials and session signing key are supplied through environment
+# variables. Keep the real values in your local .env file; never commit it.
+EDITOR_USERNAME = os.environ.get("EDITOR_USERNAME")
+EDITOR_PASSWORD = os.environ.get("EDITOR_PASSWORD")
+VIEWER_USERNAME = os.environ.get("VIEWER_USERNAME")
+VIEWER_PASSWORD = os.environ.get("VIEWER_PASSWORD")
 
-VIEWER_USERNAME = "viewer"
-VIEWER_PASSWORD = "viewonly123"
-
-# Secret key used to sign session cookies. Change this to any
-# random string if you want extra safety (not required to change).
-app.secret_key = "nuvomedlog-secret-key-change-me"
+app.secret_key = os.environ.get("FLASK_SECRET_KEY")
+if not app.secret_key:
+    raise RuntimeError("FLASK_SECRET_KEY is not configured. Create a local .env file; see .env.example.")
+if not all([EDITOR_USERNAME, EDITOR_PASSWORD, VIEWER_USERNAME, VIEWER_PASSWORD]):
+    raise RuntimeError("Login credentials are not configured. Set all EDITOR_* and VIEWER_* values in .env.")
 
 BASE_DIR = os.path.dirname(__file__)
 DB_PATH = os.path.join(BASE_DIR, "dispensary.db")
@@ -498,4 +497,4 @@ def export_excel():
 
 if __name__ == "__main__":
     init_db()
-    app.run(debug=True, port=5000)
+    app.run(debug=False, port=5000)

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Login &mdash; NuvoMedLog</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: linear-gradient(135deg, #1f6b2f 0%, #6a8a2e 40%, #c8772b 70%, #cc3b25 100%);
+    margin: 0; min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .login-card {
+    background: white; border-radius: 18px; padding: 36px 32px;
+    width: 100%; max-width: 380px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.18);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; justify-content: center; margin-bottom: 6px; }
+  .brand-icon {
+    width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, #1f6b2f, #cc3b25);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .brand-name { font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+  .brand-name .nuvo { color: #cc3b25; }
+  .brand-name .medlog { color: #1f6b2f; }
+  .subtitle { text-align: center; color: #9a9184; font-size: 13px; margin: 0 0 28px; }
+  label { font-size: 12px; font-weight: 700; color: #6b6359; display: block; margin-bottom: 6px; }
+  input {
+    height: 42px; border: 1px solid #e4ddd1; border-radius: 8px;
+    padding: 0 12px; font-size: 14px; width: 100%; background: #fffdfb; color: #2b2118;
+    margin-bottom: 16px;
+  }
+  input:focus { outline: 2px solid #1f6b2f; outline-offset: -1px; }
+  button.login-btn {
+    border: none; color: white; background: linear-gradient(90deg, #cc3b25, #1f6b2f);
+    border-radius: 999px; padding: 12px 0; font-size: 14px; font-weight: 700;
+    cursor: pointer; width: 100%; transition: filter 150ms ease, transform 100ms ease;
+  }
+  button.login-btn:hover { filter: brightness(1.05); }
+  button.login-btn:active { transform: scale(0.98); }
+  .error-msg {
+    background: #fdecec; color: #9b1c1c; border-radius: 8px;
+    padding: 10px 14px; font-size: 13px; margin-bottom: 16px; text-align: center;
+  }
+</style>
+</head>
+<body>
+  <div class="login-card">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="3" y="13" width="8" height="8" rx="2" transform="rotate(-45 7 17)" fill="white"/>
+          <rect x="13" y="3" width="8" height="8" rx="2" transform="rotate(-45 17 7)" fill="white" opacity="0.85"/>
+        </svg>
+      </div>
+      <span class="brand-name"><span class="nuvo">Nuvo</span><span class="medlog">MedLog</span></span>
+    </div>
+    <p class="subtitle">Dispensary Management System</p>
+
+    {% if error %}
+    <div class="error-msg">{{ error }}</div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('login') }}">
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username" autocomplete="username" required autofocus />
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" autocomplete="current-password" required />
+      <button type="submit" class="login-btn">Log In</button>
+    </form>
+  </div>
+</body>
+</html>
